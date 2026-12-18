@@ -1,0 +1,11 @@
+{
+  "appId": "org.screenlite.webkiosk",
+  "appName": "Meludia",
+  "webDir": "www",
+  "server": {
+    "url": "https://web.meludia.com/de/game/Target/M1T1",
+    "allowNavigation": [
+      "web.meludia.com"
+    ]
+  }
+}

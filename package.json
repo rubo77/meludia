@@ -1,0 +1,32 @@
+{
+  "name": "meludia",
+  "version": "1.0.0",
+  "description": "Capacitor Android app for the Meludia web game",
+  "private": true,
+  "scripts": {
+    "cap:sync": "cap sync android",
+    "build": "npm run cap:sync && cd android && ./gradlew assembleDebug",
+    "build:release": "npm run cap:sync && cd android && ./gradlew assembleRelease",
+    "open:android": "cap open android"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rubo77/meludia.git"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/rubo77/meludia/issues"
+  },
+  "homepage": "https://github.com/rubo77/meludia#readme",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}
