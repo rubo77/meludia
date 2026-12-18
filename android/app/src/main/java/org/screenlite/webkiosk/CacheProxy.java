@@ -1,0 +1,124 @@
+package org.screenlite.webkiosk;
+
+import android.content.Context;
+import android.net.Uri;
+import android.util.Log;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Fully offline request router. The kiosk never talks to the network: every
+ * Meludia request is answered either from the provisioned payload tree or
+ * synthesized locally (the user status JSON that drives progression). POST
+ * requests cannot be intercepted with their body at this layer, so the real
+ * result recording happens in the injected javascript shim; the network
+ * level answers them with an empty success as a failsafe. Requests to
+ * foreign hosts (tracking, analytics, social) get an instant empty answer.
+ */
+public final class CacheProxy {
+    private static final String TAG = "MeludiaOffline";
+    private static final String GAME_HOST = "web.meludia.com";
+
+    private static Context appContext;
+
+    private CacheProxy() {}
+
+    public static synchronized void init(Context context) {
+        appContext = context.getApplicationContext();
+    }
+
+    /**
+     * Handles one request. Never returns null for http(s) requests, because
+     * null would hand the request back to the network stack.
+     */
+    public static WebResourceResponse intercept(WebResourceRequest request) {
+        Uri uri = request.getUrl();
+        String scheme = uri.getScheme();
+        if (!"https".equals(scheme) && !"http".equals(scheme)) {
+            return null;
+        }
+        boolean sameHost = GAME_HOST.equalsIgnoreCase(uri.getHost());
+        String method = request.getMethod() != null ? request.getMethod().toUpperCase() : "GET";
+
+        String host = uri.getHost() != null ? uri.getHost() : "";
+        if (!sameHost && (host.equals("localhost") || host.endsWith(".localhost") || host.equals("127.0.0.1"))) {
+            // Capacitor serves its bridge internals from a local host; those
+            // requests belong to the capacitor layer, not to the kiosk.
+            return null;
+        }
+
+        if (!sameHost) {
+            if ("GET".equals(method) || "HEAD".equals(method)) {
+                WebResourceResponse foreign = Payload.openForeign(appContext, uri);
+                if (foreign != null) {
+                    return foreign;
+                }
+            }
+            return emptyResponse();
+        }
+
+        if (!"GET".equals(method) && !"HEAD".equals(method)) {
+            // Failsafe only: result recording runs through the js bridge.
+            return jsonResponse("{}");
+        }
+
+        String path = uri.getPath() != null ? uri.getPath() : "";
+
+        if (path.contains("/game/module")) {
+            return jsonResponse(LocalProgress.moduleStatusJson());
+        }
+
+        if (path.contains("/game/get-user-info")) {
+            return jsonResponse("{\"status\":true,\"is_trial\":false}");
+        }
+
+        WebResourceResponse provisioned = Payload.open(appContext, uri);
+        if (provisioned != null) {
+            return provisioned;
+        }
+
+        Log.d(TAG, "not provisioned: " + path);
+        return notFound(path);
+    }
+
+    private static WebResourceResponse jsonResponse(String body) {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Access-Control-Allow-Origin", "*");
+        headers.put("Cache-Control", "no-store");
+        return new WebResourceResponse(
+            "application/json",
+            "utf-8",
+            200,
+            "OK",
+            headers,
+            new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8))
+        );
+    }
+
+    private static WebResourceResponse notFound(String path) {
+        Map<String, String> headers = new HashMap<>();
+        return new WebResourceResponse(
+            "text/plain",
+            "utf-8",
+            404,
+            "Not Found",
+            headers,
+            new ByteArrayInputStream(("not provisioned: " + path).getBytes(StandardCharsets.UTF_8))
+        );
+    }
+
+    private static WebResourceResponse emptyResponse() {
+        return new WebResourceResponse(
+            "text/plain",
+            "utf-8",
+            200,
+            "OK",
+            new HashMap<String, String>(),
+            new ByteArrayInputStream(new byte[0])
+        );
+    }
+}

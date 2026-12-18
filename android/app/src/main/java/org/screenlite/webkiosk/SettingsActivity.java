@@ -2,21 +2,21 @@ package org.screenlite.webkiosk;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 public class SettingsActivity extends Activity {
 
+    private boolean resetArmed;
+    private long resetArmedAt;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setTitle("Meludia Login");
+        setTitle("Meludia Einstellungen");
 
         int padding = dp(24);
         LinearLayout content = new LinearLayout(this);
@@ -24,63 +24,84 @@ public class SettingsActivity extends Activity {
         content.setPadding(padding, padding, padding, padding);
 
         TextView description = new TextView(this);
-        description.setText("Zugangsdaten für web.meludia.com");
-        description.setTextSize(18);
+        description.setText("Offline-Kiosk: kein Konto, kein Netz, Fortschritt nur auf diesem Gerät.");
+        description.setTextSize(16);
         content.addView(description);
 
-        EditText usernameInput = input("E-Mail-Adresse oder Benutzername");
-        usernameInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        usernameInput.setText(MeludiaSettings.username(this));
-        content.addView(usernameInput);
+        TextView status = new TextView(this);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        statusParams.topMargin = dp(20);
+        status.setLayoutParams(statusParams);
+        status.setTextSize(15);
+        content.addView(status);
 
-        EditText passwordInput = input("Passwort");
-        passwordInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        passwordInput.setText(MeludiaSettings.password(this));
-        content.addView(passwordInput);
+        Button resetButton = new Button(this);
+        resetButton.setText("Fortschritt zurücksetzen");
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        resetParams.topMargin = dp(20);
+        resetButton.setLayoutParams(resetParams);
+        content.addView(resetButton);
 
-        CheckBox showPassword = new CheckBox(this);
-        showPassword.setText("Passwort anzeigen");
-        showPassword.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            passwordInput.setInputType(
-                isChecked
-                    ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                    : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD
+        TextView resetHint = new TextView(this);
+        resetHint.setTextSize(13);
+        content.addView(resetHint);
+
+        Runnable refresh = () -> {
+            int sounds = Payload.countBelow(this, "audio");
+            int playlists = Payload.countBelow(this, "playlists");
+            int pages = Payload.countBelow(this, "de");
+            int assets = Payload.countBelow(this, "assets") + Payload.countBelow(this, "js") + Payload.countBelow(this, "css");
+            status.setText(
+                "Provisionierung:\n"
+                    + "Sounds: " + sounds + "\n"
+                    + "Playlists: " + playlists + "\n"
+                    + "Seiten: " + pages + "\n"
+                    + "Assets: " + assets + "\n"
+                    + "\nFortschritt: " + LocalProgress.countCompleted() + " Übungen abgeschlossen"
             );
-            passwordInput.setSelection(passwordInput.getText().length());
-        });
-        content.addView(showPassword);
+            if (resetArmed && System.currentTimeMillis() - resetArmedAt > 3_000) {
+                resetArmed = false;
+                resetButton.setText("Fortschritt zurücksetzen");
+                resetHint.setText("");
+            }
+        };
+        refresh.run();
 
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        Button cancel = new Button(this);
-        cancel.setText("Abbrechen");
-        cancel.setOnClickListener(v -> finish());
-        Button save = new Button(this);
-        save.setText("Speichern");
-        save.setOnClickListener(v -> {
-            MeludiaSettings.save(this, usernameInput.getText().toString(), passwordInput.getText().toString());
-            finish();
+        resetButton.setOnClickListener(v -> {
+            if (!resetArmed) {
+                resetArmed = true;
+                resetArmedAt = System.currentTimeMillis();
+                resetButton.setText("Wirklich löschen? Nochmal tippen");
+                resetHint.setText("Alle freigeschalteten Übungen und Sterne werden gelöscht.");
+            } else {
+                resetArmed = false;
+                LocalProgress.reset();
+                resetButton.setText("Fortschritt zurücksetzen");
+                resetHint.setText("Fortschritt wurde gelöscht.");
+            }
+            refresh.run();
         });
-        buttons.addView(cancel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        buttons.addView(save, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        content.addView(buttons);
+
+        Button close = new Button(this);
+        close.setText("Zurück zum Spiel");
+        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        closeParams.topMargin = dp(24);
+        close.setLayoutParams(closeParams);
+        close.setOnClickListener(v -> finish());
+        content.addView(close);
 
         ScrollView scrollView = new ScrollView(this);
         scrollView.addView(content);
         setContentView(scrollView);
-    }
-
-    private EditText input(String hint) {
-        EditText input = new EditText(this);
-        input.setHint(hint);
-        input.setSingleLine(true);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        params.topMargin = dp(18);
-        input.setLayoutParams(params);
-        return input;
     }
 
     private int dp(int value) {

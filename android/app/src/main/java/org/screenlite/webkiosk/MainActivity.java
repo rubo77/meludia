@@ -1,19 +1,18 @@
 package org.screenlite.webkiosk;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.MotionEvent;
-import android.webkit.CookieManager;
-import android.webkit.WebStorage;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
-import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final int SETTINGS_TAP_COUNT = 5;
@@ -21,20 +20,55 @@ public class MainActivity extends BridgeActivity {
 
     private int settingsTapCount;
     private long firstSettingsTapAt;
-    private String settingsSignature = "";
+    private int progressRevision = -1;
 
+    @SuppressLint("AddJavascriptInterface")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         bridgeBuilder.addWebViewListener(new WebViewListener() {
             @Override
             public void onPageLoaded(WebView webView) {
-                autoFillLogin(webView);
+                OfflineShim.inject(webView);
             }
         });
         super.onCreate(savedInstanceState);
+        CacheProxy.init(this);
+        LocalProgress.init(this);
+        if (getBridge() != null) {
+            getBridge().setWebViewClient(new CachingWebViewClient(getBridge()));
+            if (getBridge().getWebView() != null) {
+                getBridge().getWebView().addJavascriptInterface(new MeludiaBridge(), "MeludiaNative");
+            }
+        }
         EdgeToEdge.enable(this);
         hideSystemUi();
-        settingsSignature = MeludiaSettings.credentialsSignature(this);
+
+        // Kiosk mode: back never closes the app, it returns to the exercise
+        // selection spiral instead.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView webView = (getBridge() != null) ? getBridge().getWebView() : null;
+                if (webView == null) {
+                    return;
+                }
+                if (!isOnStartPage(webView.getUrl())) {
+                    webView.loadUrl(MeludiaSettings.DEFAULT_URL);
+                }
+            }
+        });
+    }
+
+    private boolean isOnStartPage(String url) {
+        if (url == null) {
+            return false;
+        }
+        Uri uri = Uri.parse(url);
+        Uri start = Uri.parse(MeludiaSettings.DEFAULT_URL);
+        return start.getHost() != null
+            && start.getHost().equalsIgnoreCase(uri.getHost())
+            && start.getPath() != null
+            && start.getPath().equals(uri.getPath());
     }
 
     @Override
@@ -42,17 +76,14 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         hideSystemUi();
 
-        String currentSignature = MeludiaSettings.credentialsSignature(this);
-        if (!currentSignature.equals(settingsSignature)) {
-            settingsSignature = currentSignature;
-            if (getBridge() != null && getBridge().getWebView() != null) {
-                WebView webView = getBridge().getWebView();
-                WebStorage.getInstance().deleteAllData();
-                CookieManager cookieManager = CookieManager.getInstance();
-                cookieManager.removeAllCookies(ignored -> {
-                    cookieManager.flush();
-                    webView.loadUrl(MeludiaSettings.DEFAULT_URL);
-                });
+        int revision = LocalProgress.revision();
+        if (progressRevision < 0) {
+            progressRevision = revision;
+        } else if (revision != progressRevision) {
+            progressRevision = revision;
+            WebView webView = (getBridge() != null) ? getBridge().getWebView() : null;
+            if (webView != null) {
+                webView.loadUrl(MeludiaSettings.DEFAULT_URL);
             }
         }
     }
@@ -95,50 +126,5 @@ public class MainActivity extends BridgeActivity {
         WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
         controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         controller.hide(WindowInsetsCompat.Type.systemBars());
-    }
-
-    private void autoFillLogin(WebView webView) {
-        String currentUrl = webView.getUrl();
-        if (currentUrl == null || !isMeludiaUrl(currentUrl)) {
-            return;
-        }
-
-        String username = MeludiaSettings.username(this);
-        String password = MeludiaSettings.password(this);
-        if (username.isEmpty() || password.isEmpty()) {
-            return;
-        }
-
-        String quotedUsername = JSONObject.quote(username);
-        String quotedPassword = JSONObject.quote(password);
-        String quotedTarget = JSONObject.quote(MeludiaSettings.DEFAULT_URL);
-        String quotedCredentialsHash = JSONObject.quote(String.valueOf((username + "\n" + password).hashCode()));
-        String script =
-            "(function(){" +
-            "var form=document.querySelector('form#login-form');" +
-            "var user=document.querySelector('input[name=\"_username\"]');" +
-            "var pass=document.querySelector('input[name=\"_password\"]');" +
-            "var key='meludiaAutoLoginSubmitted';" +
-            "if(!form||!user||!pass){try{window.sessionStorage.removeItem(key);}catch(e){}return;}" +
-            "function setValue(input,value){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}" +
-            "setValue(user," + quotedUsername + ");" +
-            "setValue(pass," + quotedPassword + ");" +
-            "var alreadySubmitted=false;" +
-            "try{alreadySubmitted=window.sessionStorage.getItem(key)===" + quotedCredentialsHash + ";}catch(e){}" +
-            "var hasLoginError=Array.prototype.some.call(document.querySelectorAll('div[style*=\"color:red\"],div[style*=\"color: red\"]'),function(el){return el.textContent.trim().length>0;});" +
-            "if(!hasLoginError&&!alreadySubmitted){" +
-            "try{window.sessionStorage.setItem(key," + quotedCredentialsHash + ");}catch(e){}" +
-            "var target=form.querySelector('input[name=\"_target_path\"]');" +
-            "if(!target){target=document.createElement('input');target.type='hidden';target.name='_target_path';form.appendChild(target);}" +
-            "target.value=" + quotedTarget + ";" +
-            "if(form.requestSubmit){form.requestSubmit();}else{form.submit();}" +
-            "}" +
-            "})();";
-
-        webView.evaluateJavascript(script, null);
-    }
-
-    private boolean isMeludiaUrl(String url) {
-        return "web.meludia.com".equalsIgnoreCase(Uri.parse(url).getHost());
     }
 }
