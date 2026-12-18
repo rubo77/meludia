@@ -99,7 +99,7 @@ public class MainActivity extends BridgeActivity {
 
     private void autoFillLogin(WebView webView) {
         String currentUrl = webView.getUrl();
-        if (currentUrl == null || !isMeludiaLoginPage(currentUrl)) {
+        if (currentUrl == null || !isMeludiaUrl(currentUrl)) {
             return;
         }
 
@@ -112,17 +112,22 @@ public class MainActivity extends BridgeActivity {
         String quotedUsername = JSONObject.quote(username);
         String quotedPassword = JSONObject.quote(password);
         String quotedTarget = JSONObject.quote(MeludiaSettings.DEFAULT_URL);
+        String quotedCredentialsHash = JSONObject.quote(String.valueOf((username + "\n" + password).hashCode()));
         String script =
             "(function(){" +
             "var form=document.querySelector('form#login-form');" +
             "var user=document.querySelector('input[name=\"_username\"]');" +
             "var pass=document.querySelector('input[name=\"_password\"]');" +
-            "if(!form||!user||!pass)return;" +
+            "var key='meludiaAutoLoginSubmitted';" +
+            "if(!form||!user||!pass){try{window.sessionStorage.removeItem(key);}catch(e){}return;}" +
             "function setValue(input,value){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}" +
             "setValue(user," + quotedUsername + ");" +
             "setValue(pass," + quotedPassword + ");" +
+            "var alreadySubmitted=false;" +
+            "try{alreadySubmitted=window.sessionStorage.getItem(key)===" + quotedCredentialsHash + ";}catch(e){}" +
             "var hasLoginError=Array.prototype.some.call(document.querySelectorAll('div[style*=\"color:red\"],div[style*=\"color: red\"]'),function(el){return el.textContent.trim().length>0;});" +
-            "if(!hasLoginError){" +
+            "if(!hasLoginError&&!alreadySubmitted){" +
+            "try{window.sessionStorage.setItem(key," + quotedCredentialsHash + ");}catch(e){}" +
             "var target=form.querySelector('input[name=\"_target_path\"]');" +
             "if(!target){target=document.createElement('input');target.type='hidden';target.name='_target_path';form.appendChild(target);}" +
             "target.value=" + quotedTarget + ";" +
@@ -133,9 +138,7 @@ public class MainActivity extends BridgeActivity {
         webView.evaluateJavascript(script, null);
     }
 
-    private boolean isMeludiaLoginPage(String url) {
-        Uri uri = Uri.parse(url);
-        String path = uri.getPath();
-        return "web.meludia.com".equalsIgnoreCase(uri.getHost()) && path != null && path.contains("/login");
+    private boolean isMeludiaUrl(String url) {
+        return "web.meludia.com".equalsIgnoreCase(Uri.parse(url).getHost());
     }
 }
