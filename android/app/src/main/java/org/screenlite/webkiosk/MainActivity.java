@@ -4,6 +4,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.MotionEvent;
+import android.webkit.CookieManager;
+import android.webkit.WebStorage;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.view.WindowCompat;
@@ -44,7 +46,13 @@ public class MainActivity extends BridgeActivity {
         if (!currentSignature.equals(settingsSignature)) {
             settingsSignature = currentSignature;
             if (getBridge() != null && getBridge().getWebView() != null) {
-                getBridge().getWebView().loadUrl(MeludiaSettings.DEFAULT_URL);
+                WebView webView = getBridge().getWebView();
+                WebStorage.getInstance().deleteAllData();
+                CookieManager cookieManager = CookieManager.getInstance();
+                cookieManager.removeAllCookies(ignored -> {
+                    cookieManager.flush();
+                    webView.loadUrl(MeludiaSettings.DEFAULT_URL);
+                });
             }
         }
     }
