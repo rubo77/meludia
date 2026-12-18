@@ -5,8 +5,8 @@
   "private": true,
   "scripts": {
     "cap:sync": "cap sync android",
-    "build": "npm run cap:sync && cd android && ./gradlew assembleDebug",
-    "build:release": "npm run cap:sync && cd android && ./gradlew assembleRelease",
+    "build": "npm run cap:sync && node scripts/build-android.js assembleDebug",
+    "build:release": "npm run cap:sync && node scripts/build-android.js assembleRelease",
     "open:android": "cap open android"
   },
   "repository": {
