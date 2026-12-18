@@ -29,9 +29,17 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void onPageLoaded(WebView webView) {
                 autoFillLogin(webView);
+                String url = webView.getUrl();
+                if (url != null && url.contains("/game/Target/")) {
+                    Prefetcher.get(MainActivity.this).maybeStart(MainActivity.this);
+                }
             }
         });
         super.onCreate(savedInstanceState);
+        CacheProxy.init(this);
+        if (getBridge() != null) {
+            getBridge().setWebViewClient(new CachingWebViewClient(getBridge()));
+        }
         EdgeToEdge.enable(this);
         hideSystemUi();
         settingsSignature = MeludiaSettings.credentialsSignature(this);
@@ -48,6 +56,15 @@ public class MainActivity extends BridgeActivity {
             if (getBridge() != null && getBridge().getWebView() != null) {
                 WebView webView = getBridge().getWebView();
                 WebStorage.getInstance().deleteAllData();
+                // The offline cache holds personalized pages of the previous
+                // account, so it has to go as well; prefetching restarts
+                // automatically once the new login reaches the game page.
+                if (CacheProxy.cache() != null) {
+                    CacheProxy.cache().clear();
+                }
+                Prefetcher prefetcher = Prefetcher.get(this);
+                prefetcher.stop();
+                prefetcher.resetProgress();
                 CookieManager cookieManager = CookieManager.getInstance();
                 cookieManager.removeAllCookies(ignored -> {
                     cookieManager.flush();
@@ -55,6 +72,12 @@ public class MainActivity extends BridgeActivity {
                 });
             }
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        Prefetcher.get(this).stop();
+        super.onDestroy();
     }
 
     @Override

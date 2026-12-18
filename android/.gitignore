@@ -99,3 +99,8 @@ app/src/main/assets/public
 app/src/main/assets/capacitor.config.json
 app/src/main/assets/capacitor.plugins.json
 app/src/main/res/xml/config.xml
+
+# The bundled soundfiles are versioned assets, not generated output;
+# their SG_*/out/ directory names collide with the generic out/ rule above.
+!/app/src/main/assets/soundfiles/SG_Density/out/
+!/app/src/main/assets/soundfiles/SG_Stable_Unstable/out/

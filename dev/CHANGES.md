@@ -1,0 +1,94 @@
+# Changes
+
+## 2026-12-18 - Emulator verification of the Capacitor app (PR #1 follow-up)
+
+Verified the debug APK on emulator `Pixel_6_Pro` (API 36) after building locally
+with `npm ci` + `npm run build` (Node 24, JDK 21). All acceptance tests passed:
+
+- Landscape is forced even when the device is held portrait (manifest
+  `screenOrientation="landscape"` rotates the display)
+- `https://web.meludia.com/de/game/Target/M1T1` loads and the auto-login leads
+  directly into the M1T1 exercise tree (verified logged-in state and `cjsData`
+  via the WebView DevTools protocol on `webview_devtools_remote_<pid>`)
+- Five quick taps in the bottom-left corner open the native login settings
+- After changing the saved password the old session is gone: WebStorage/cookies
+  are wiped in `MainActivity.onResume` and the app lands on the login page;
+  restoring the correct password logs in again automatically
+
+Local build note: the pinned wrapper distribution gradle-9.8.2-all could not be
+downloaded on a slow connection (`networkTimeout=10000`, `retries=0` in
+`gradle-wrapper.properties`). The build succeeds unchanged with the locally
+cached gradle 9.9.3 binary run directly instead of `./gradlew`; no repo change
+needed. Reference behavior of the login redirect (`_target_path`) was
+additionally verified server-side with curl: `POST /de/login_check` answers
+302 straight to the game URL.
+
+The same checks were then run on a connected physical Pixel 6 Pro: landscape
+enforcement confirmed (framebuffer 2340x1080), auto-login completed on the
+device and the user could enter exercise `M1T1B5E5` from the M1T1 tree.
+
+## 2026-12-18 - Offline-Spielbarkeit: gebundelte Soundfiles + Offline-Cache
+
+Zwei komplementaere Mechanismen machen die M1T1-Uebungen offline spielbar
+(getestet auf dem Emulator mit komplett abgeschaltetem Netz):
+
+1. **Soundfiles fest in der APK** (`android/app/src/main/assets/soundfiles/`,
+   4414 Dateien, ca. 426 MB). Die Playlists enumerieren den kompletten
+   endlichen Sound-Bedarf: 50 Playlists (pro Uebung `<id>_<instrument>_A`
+   und `<id>_<instrument>_boutons_A`, B1=Percussions, B2-B5=Piano) mit je
+   bis zu 100 Runden. Da das Spiel pro Runde zufaellige Varianten zieht,
+   kann Laufzeit-Caching nie vollstaendig sein - nur die Enumeration.
+   `Soundfiles.java` bildet `/audio/<path>` auf `soundfiles/<path>` ab und
+   wird im CacheProxy vor allem anderen bedient. Download-Skript:
+   `dev/fetch-soundfiles.py` (resumable, parallel, oeffentliche URLs).
+2. **Offline-Cache fuer HTML/JS/Playlists** (MeludiaCache + CacheProxy +
+   CachingWebViewClient + Prefetcher): network-first fuer Dokumente und
+   JSON, cache-first fuer statische Assets, Offline-Schnellpfad ueber
+   ConnectivityManager. Ein versteckter WebView laedt nach dem Login alle
+   25 Uebungen plus die Target-Startseite vor (resumable via
+   SharedPreferences).
+
+Verifikation offline (Netz komplett aus): Target-Spirale rendert, Uebung
+M1T1B1E1 (Rhythmus) und M1T1B5E1 (Dichte) laden spielbereit, nach Tippen
+auf SPIELEN laeuft die Audiowiedergabe (`dumpsys audio`: state:started
+fuer die App-PID). Zudem harter Beleg der Bundle-Auslieferung: zwei
+Soundfiles, die nachweislich in keinem Cache lagen, lieferten im WebView
+offline `status 200` mit exakten Byte-Groessen (97209 bzw. 122252),
+eine nicht-existente Datei schlug korrekt fehl.
+
+Wichtige Fallen bei der Umsetzung:
+
+- Capacitors `WebViewLocalServer` faengt wegen `server.url` in
+  `capacitor.config.json` alle web.meludia.com-Requests selbst ab; der
+  CacheProxy muss in `CachingWebViewClient` VOR `super` greifen, sonst
+  sieht der Haupt-WebView den Cache nie (befuellte sich sonst nur ueber
+  den versteckten Prefetch-WebView).
+- `WebResourceResponse` kann keine 3xx-Statuscodes abbilden: Redirects
+  werden nicht gespiegelt, sondern mit `null` dem WebView zur nativen
+  Behandlung ueberlassen.
+- `ACCESS_NETWORK_STATE` ist Pflicht fuer die Offline-Erkennung, ohne
+  die Permission stirbt die App mit SecurityException.
+- Sound-Requests des WebViews sind einfache GETs ohne Range-Header.
+- Der Server liefert eines der referenzierten Soundfiles leer aus
+  (HTTP 200, 0 Bytes) und zwei weitere mit 403 - siehe eigenen Eintrag.
+
+## 2026-12-18 - Kaputte Soundfiles auf dem Meludia-Server (HTTP 403)
+
+Zwei der enumerierten Soundfiles liefert der Server dauerhaft mit
+`403 Forbidden` aus (verifiziert mit curl, betrifft also auch jeden echten
+Browser, nicht nur die App). Sie fehlen zwangslaeufig in
+`android/app/src/main/assets/soundfiles/`; `dev/fetch-soundfiles.py`
+meldet sie am Ende als nicht ladbar. Beide treten nur in Uebung
+**M1T1B1E5** auf (Rhythmus-Branch B1, 5. Uebung), und zwar in der
+Playlist `M1T1B1E5_Percussions_A`:
+
+| Datei | Runden | erwartete Antwort | mdt |
+|---|---|---|---|
+| `/Percussions_829f695421f4f3aa07e7844dc6ec64ac3511127a0ed06dd2a50e9fc7c0a8ee89.mp3` | 39, 67 | 2 Schlaege | 625 ms |
+| `/Percussions_cc474f7ea975135711568fa4bf3bf72fb2aec4c5d4ec633c0ba41023fe6e8ee9.mp3` | 17, 57, 68 | 3 Schlaege | 1000 ms |
+
+Kommt eine dieser Runden im Spiel, kann der Frage-Sound nicht abgespielt
+werden - ein upstream content bug bei Meludia, den nur der Anbieter
+beheben kann. Ein zusaetzlich leer ausgeliefertes File (HTTP 200, 0
+Bytes) ist `/Percussions_631d73d901198fd2c364b2815bf328a6326d30f294c264836e311d03cc0203d8.mp3`;
+es wird spiegelbildlich zum Server ebenfalls als 0-Byte-Datei mitgeliefert.

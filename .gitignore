@@ -22,3 +22,6 @@ captures/
 # Signing material
 *.keystore
 release.keystore.base64.txt
+
+# Local session prompt log (never commit)
+dev/prompts_log.md

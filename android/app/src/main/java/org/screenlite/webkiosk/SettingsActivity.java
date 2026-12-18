@@ -65,6 +65,44 @@ public class SettingsActivity extends Activity {
         buttons.addView(save, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         content.addView(buttons);
 
+        CacheProxy.init(this);
+        TextView cacheStatus = new TextView(this);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        statusParams.topMargin = dp(24);
+        cacheStatus.setLayoutParams(statusParams);
+        content.addView(cacheStatus);
+
+        Button clearCache = new Button(this);
+        clearCache.setText("Offline-Cache leeren");
+        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        clearParams.topMargin = dp(8);
+        clearCache.setLayoutParams(clearParams);
+        content.addView(clearCache);
+
+        Runnable refreshStatus = () -> {
+            long size = CacheProxy.cache() != null ? CacheProxy.cache().totalSize() : 0;
+            int files = CacheProxy.cache() != null ? CacheProxy.cache().fileCount() : 0;
+            cacheStatus.setText(
+                "Soundfiles in der App: " + Soundfiles.count(this) + "\n"
+                    + "Offline-Cache: " + (size / (1024 * 1024)) + " MB in " + files + " Dateien\n"
+                    + Prefetcher.get(this).statusText()
+            );
+        };
+        refreshStatus.run();
+        clearCache.setOnClickListener(v -> {
+            if (CacheProxy.cache() != null) {
+                CacheProxy.cache().clear();
+            }
+            Prefetcher.get(this).resetProgress();
+            refreshStatus.run();
+        });
+
         ScrollView scrollView = new ScrollView(this);
         scrollView.addView(content);
         setContentView(scrollView);
