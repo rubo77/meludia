@@ -56,7 +56,12 @@ public final class Payload {
         if (path.startsWith("/")) {
             path = path.substring(1);
         }
-        File target = new File(root, path);
+        // Files fetched on demand live in the app-private internal storage
+        // and shadow the read-only provisioned tree.
+        File target = cacheFile(context, "/" + path);
+        if (!target.isFile()) {
+            target = new File(root, path);
+        }
         if (!target.isFile()) {
             return null;
         }
@@ -110,6 +115,17 @@ public final class Payload {
     }
 
     /**
+     * Cache file for on-demand fetched content inside the app-private
+     * internal storage. The provisioned payload tree is pushed over adb
+     * and owned by the shell user, so the app cannot write into it; the
+     * internal storage belongs to the app.
+     */
+    public static File cacheFile(Context context, String path) {
+        String relative = path.startsWith("/") ? path.substring(1) : path;
+        return new File(new File(context.getFilesDir(), "upstream-cache"), relative);
+    }
+
+    /**
      * Counts provisioned files below one subtree ("audio", "playlists", ...)
      * for the settings status display.
      */
@@ -138,7 +154,7 @@ public final class Payload {
         return total;
     }
 
-    private static String mimeFor(String path) {
+    static String mimeFor(String path) {
         String lower = path.toLowerCase();
         if (lower.endsWith(".mp3")) {
             return "audio/mpeg";
@@ -190,7 +206,7 @@ public final class Payload {
         return "application/octet-stream";
     }
 
-    private static String encodingFor(String path) {
+    static String encodingFor(String path) {
         String mime = mimeFor(path);
         return mime.startsWith("text/") || mime.equals("application/json") || mime.equals("application/javascript")
             ? "utf-8"

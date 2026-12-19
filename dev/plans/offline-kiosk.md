@@ -151,6 +151,16 @@ als Math.random()*100 wuerfelt). Button-Playlists bleiben unveraendert:
 ein stummer Antwortbutton ist beantwortbar. Die Einstellungen zeigen
 die laufende Zahl der Ersetzungen.
 
+### On-demand-Nachladen (soundsource.z11.de)
+
+Der gesamte Sound/Playlist-Bestand liegt gespiegelt auf vm06 unter
+`https://soundsource.z11.de/audio/` bzw. `/playlists/` (Upload per
+rsync aus dem Laptop-Payload). Der `UpstreamFetcher` laedt jede
+fehlende Inhaltsdatei genau einmal von dort in den app-internen
+Speicher (`files/upstream-cache/`), danach ist sie offline verfuegbar.
+Provisionierte Dateien beruehren das Netz nie; der Payload-Baum selbst
+bleibt read-only (shell-owned, scoped storage).
+
 ### Pakete
 
 `dev/build-packages.py` baut aus dem vollstaendigen Baum fuenf

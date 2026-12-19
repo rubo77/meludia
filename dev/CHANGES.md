@@ -212,3 +212,26 @@ der Uebungs-URL), von sonstigen Seiten zur zuletzt besuchten Spirale
 (persistiert in den App-Preferences), auf einer Spirale selbst ist der
 Button ein No-op. Derselbe gemerkte Kurs gilt fuer den Reload nach
 Fortschritts-Reset.
+
+## 2026-12-19 - Selbstvervollstaendigender Cache ueber soundsource.z11.de
+
+Der komplette Sound- und Playlist-Bestand ist auf vm06 gespiegelt:
+`https://soundsource.z11.de/audio/...` bzw. `/playlists/...` (statischer
+nginx-vhost, TLS terminiert am Proxy). Der neue `UpstreamFetcher` der
+App laedt jede angefragte Inhaltsdatei, die nicht im provisionierten
+Baum liegt, genau einmal von dort, schreibt sie in den app-privaten
+internen Speicher (`files/upstream-cache/`) und liefert sie aus; ab dann
+ist sie offline verfuegbar wie alles andere. Bereits provisionierte
+Dateien beruehren das Netz nie. Der interne Speicher ist noetig, weil
+der per adb gepushte Payload-Baum dem shell-Nutzer gehoert und die App
+dort nicht schreiben darf (scoped storage). Gefetcht wird nur unter
+`/audio/` und `/playlists/` - Seiten und Assets sind komplett im
+base-Paket und upstream ohnehin loginpflichtig. Bei ausgeschaltetem
+Netz schlaegt der Fetch schnell fehl und es gilt der bisherige
+not-provisioned-Zustand. Verifiziert auf dem Emulator: Erstabruf zieht
+die Datei in den internen Cache, Zweitabruf ohne jede Netzanfrage.
+
+Zwei Fallen dabei: `File.createTempFile` verlangt ein Praefix mit
+mindestens 3 Zeichen ("Prefix string too short"), und die Pfade muessen
+per `java.net.URI`-Konstruktor kodiert werden, weil Dateinamen
+Sonderzeichen wie `=` enthalten.

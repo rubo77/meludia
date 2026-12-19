@@ -109,6 +109,16 @@ public final class CacheProxy {
             return provisioned;
         }
 
+        // Content the device has not been provisioned with yet is fetched
+        // from the upstream server once and stored into the payload tree;
+        // everything already provisioned never touches the network.
+        if ("GET".equals(method) && UpstreamFetcher.isFetchableContent(path)) {
+            WebResourceResponse fetched = UpstreamFetcher.fetchAndStore(appContext, path);
+            if (fetched != null) {
+                return fetched;
+            }
+        }
+
         Log.d(TAG, "not provisioned: " + path);
         return notFound(path);
     }
