@@ -64,6 +64,9 @@ public class SettingsActivity extends Activity {
                     + "Seiten: " + pages + "\n"
                     + "Assets: " + assets + "\n"
                     + "\nFortschritt: " + LocalProgress.countCompleted() + " Übungen abgeschlossen"
+                    + "\n\nUpstream-defekte Sounds: 5 Dateien in 3 Übungen (serverseitig defekt)."
+                    + "\nBetroffene Runden werden durch intakte ersetzt: "
+                    + PlaylistRepairer.substitutedRounds() + " bisher in dieser Sitzung"
             );
             if (resetArmed && System.currentTimeMillis() - resetArmedAt > 3_000) {
                 resetArmed = false;

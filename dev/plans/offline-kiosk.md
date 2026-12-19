@@ -100,13 +100,54 @@ app-eigenem Verzeichnis) und verifiziert die Dateianzahl geraeteseitig.
 
 ## Offene Schritte
 
-1. Sound-Download abschliessen (53.924 Dateien nach Neustart, mehrere
-   Stunden Laufzeit) und Payload final verifizieren: Anzahl, keine
-   Fehler ausser den zwei bekannten upstream-403ern
-2. Emulator mit dem korrigierten Baum nachprovisionieren und den
-   Audio-Test der Dichte-Uebung (verschachtelte SG-Pfade) nachholen
-3. Pixel 8 Pro: APK installieren, `bash dev/provision-payload.sh
+1. Pixel 8 Pro: APK installieren, `bash dev/provision-payload.sh
    --serial 3B201FDJG001X3`, Offline-Rauchtest
-4. Bekannte Einschraenkung: xp/level wachsen nicht (der Server rechnete
+2. Bekannte Einschraenkung: xp/level wachsen nicht (der Server rechnete
    die xp-Zuwaechse; Sterne sind die eigentliche Progressionswaehrung
    und funktionieren). Kosmetisch.
+
+## Payload-Stand
+
+Der Download ist abgeschlossen: 80.060 von 80.064 Sounddateien
+(zusammen ca. 11 GB inklusive Seiten, Playlists und Assets).
+
+### Upstream-defekte Sounddateien
+
+Fuenf Dateien sind auf dem Meludia-Server selbst defekt und niemals
+behebbar (in allen Encoding-Varianten getestet):
+
+- `Percussions_631d73d901198fd2c364b2815bf328a6326d30f294c264836e311d03cc0203d8.mp3`
+  (serverseitig 200 mit leerem Body) - referenziert in 4 Runden von M1T1B1E5
+- `Percussions_829f695421f4f3aa07e7844dc6ec64ac3511127a0ed06dd2a50e9fc7c0a8ee89.mp3`
+  (403) - referenziert in 2 Runden von M1T1B1E5
+- `Percussions_cc474f7ea975135711568fa4bf3bf72fb2aec4c5d4ec633c0ba41023fe6e8ee9.mp3`
+  (403) - referenziert in 3 Runden von M1T1B1E5
+- `C2_200MTI=Percussions_e8a2f02e6ad8eced0080271de90985077c580a2f34f561e884be622bdc59ea3c.mp3`
+  (leer) - Button-Sound in 1 Runde von M1T5B1E1
+- `C4Clic_f4288441d11a1292cc8b7bb73a795a0610ba69c7496b19925ea4af2650daa6c8.mp3`
+  (leer) - Button-Sound in 1 Runde von M1T3B1E3
+
+Betroffen sind damit nur drei Uebungen, keine fehlt ganz. Der
+`PlaylistRepairer` ersetzt beim Ausliefern von Sequenz-Playlists jede
+Runde, die eine defekte Datei referenziert, durch die naechste intakte
+Runde (Entfernen ist unmoeglich, weil der Client den Rundenindex hart
+als Math.random()*100 wuerfelt). Button-Playlists bleiben unveraendert:
+ein stummer Antwortbutton ist beantwortbar. Die Einstellungen zeigen
+die laufende Zahl der Ersetzungen.
+
+### Pakete
+
+`dev/build-packages.py` baut aus dem vollstaendigen Baum fuenf
+hartverlinkte Pakete in `packages/`:
+
+- `base` (2,9 GB): die komplette App-Infrastruktur (Seiten, Playlists,
+  Regeln, Assets, Fremd-Assets) plus die Sounds aller Start-Lektionen
+  (E1 jeder Branch aller Targets in allen vier Modulen) - damit laeuft
+  die App vollstaendig und die erste Lektion jedes Kurses ist in allen
+  Schwierigkeitsstufen spielbar
+- `m1` (1,6 GB), `m2` (1,8 GB), `m3` (3,3 GB), `m4` (1,0 GB):
+  inkrementelle Soundbaeume je Schwierigkeitsstufe ohne die in base
+  schon enthaltenen E1-Sounds; sie werden auf base geschichtet
+
+Provisionierung eines Pakets wie gehabt, zum Beispiel:
+`PAYLOAD_SRC=/var/tmp/devin/projects/meludia/packages/m1 bash dev/provision-payload.sh --serial <serial> --force`

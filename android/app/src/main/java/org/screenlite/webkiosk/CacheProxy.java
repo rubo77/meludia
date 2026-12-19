@@ -76,6 +76,13 @@ public final class CacheProxy {
             return jsonResponse("{\"status\":true,\"is_trial\":false}");
         }
 
+        if (path.startsWith("/playlists/") && path.endsWith(".json")) {
+            String repaired = PlaylistRepairer.repairedBody(appContext, uri);
+            if (repaired != null) {
+                return jsonResponse(repaired);
+            }
+        }
+
         WebResourceResponse provisioned = Payload.open(appContext, uri);
         if (provisioned != null) {
             return provisioned;

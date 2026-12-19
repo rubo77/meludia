@@ -1,6 +1,32 @@
 # Changes
 
+## 2026-12-19 - PlaylistRepairer, Paketbau und Pixel-8-Provisionierung
+
+Drei Dinge in einem Zug:
+
+- `PlaylistRepairer.java`: fuenf Sounddateien sind upstream selbst defekt
+  (zwei leere 200er, zwei 403er, eine null Byte) und betreffen Runden in
+  drei Uebungen (M1T1B1E5: 9 von 100 Runden; M1T3B1E3 und M1T5B1E1: je
+  ein Button-Sound). Da der Client den Rundenindex hart als
+  Math.random()*100 wuerfelt, duerfen Runden nicht entfernt werden -
+  stattdessen ersetzt der Repairer beim Ausliefern der Playlist jede
+  defekte Runde durch die naechste intakte. Button-Playlists bleiben
+  unveraendert: ein stummer Antwortbutton ist beantwortbar, eine
+  substituierte Sounddatei wuerde die Antwortsemantik korrumpieren.
+  Die Einstellungen zeigen die Zahl der Ersetzungen.
+- `dev/build-packages.py` baut fuenf Provisionierungspakete als
+  hardlink-Baeume in `packages/` neben dem Payload: base (komplette
+  App-Inhalte + Sounds aller Start-Lektionen E1 in allen Modulen,
+  2,9 GB), m1 bis m4 als inkrementelle Soundbaeume (1,6 / 1,8 / 3,3 /
+  1,0 GB). Paketgroessen ermittelt: M1-M3 je 200 Uebungen, M4 nur 25
+  (nur M4T1 existiert upstream).
+- Pixel 8 Pro: neue APK installiert; weil nur 6,2 GB frei sind und das
+  volle Payload 11 GB gross ist, werden nur base + m1 (zusammen 4,5 GB)
+  provisioniert. Damit laufen alle Beginner-Lektionen komplett und die
+  Start-Lektionen aller anderen Stufen.
+
 ## 2026-12-19 - Voll-Offline-Kiosk: keine Anmeldung, kein Netz, lokaler Fortschritt
+: keine Anmeldung, kein Netz, lokaler Fortschritt
 
 Die App ist jetzt ein komplett autarker Offline-Kiosk. Details und
 Architektur stehen in `dev/plans/offline-kiosk.md`, die

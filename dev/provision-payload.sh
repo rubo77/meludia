@@ -92,9 +92,11 @@ fi
 
 echo "==> checking local payload tree"
 TOTAL_FILES=$(find "$PAYLOAD_SRC/www" -type f 2>/dev/null | wc -l)
-SOUND_FILES=$(find "$PAYLOAD_SRC/www/audio" -type f 2>/dev/null | wc -l)
-PLAYLIST_FILES=$(find "$PAYLOAD_SRC/www/playlists" -type f 2>/dev/null | wc -l)
-PAGE_FILES=$(find "$PAYLOAD_SRC/www/de" -type f 2>/dev/null | wc -l)
+# partial package trees (build-packages.py module packages) do not have
+# every subtree; a missing find path must not trip pipefail+errexit
+SOUND_FILES=$(find "$PAYLOAD_SRC/www/audio" -type f 2>/dev/null | wc -l || true)
+PLAYLIST_FILES=$(find "$PAYLOAD_SRC/www/playlists" -type f 2>/dev/null | wc -l || true)
+PAGE_FILES=$(find "$PAYLOAD_SRC/www/de" -type f 2>/dev/null | wc -l || true)
 echo "    files total: $TOTAL_FILES (audio $SOUND_FILES, playlists $PLAYLIST_FILES, pages/rules $PAGE_FILES)"
 
 # a complete tree has ~76000 sounds, 1251 playlists and ~1300 pages+rules
