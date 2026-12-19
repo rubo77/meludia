@@ -16,6 +16,8 @@ public final class OfflineShim {
         "(function(){"
         + "if(window.__meludiaOfflineShim){return;}"
         + "window.__meludiaOfflineShim=true;"
+        + "if(window.afkTimer){window.clearTimeout(window.afkTimer);}"
+        + "if(typeof window.resetAfkTimer==='function'){window.resetAfkTimer=function(){};}"
         + "var tries=0;"
         + "var timer=window.setInterval(function(){"
         + "tries++;"

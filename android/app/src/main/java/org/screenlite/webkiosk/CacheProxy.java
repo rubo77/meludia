@@ -81,6 +81,14 @@ public final class CacheProxy {
             return redirectPage("https://" + GAME_HOST + clean + (query != null ? "?" + query : ""));
         }
 
+        // The frozen pages carry an inactivity timer that sends the browser
+        // to /de/logout after twenty minutes without mouse or keyboard
+        // events, and touch input never resets it. The kiosk has no login at
+        // all, so both addresses go straight back into the game.
+        if (path.equals("/de/logout") || path.equals("/de/login")) {
+            return redirectPage("https://" + GAME_HOST + "/de/game/Target/M1T1");
+        }
+
         if (path.contains("/game/module")) {
             return jsonResponse(LocalProgress.moduleStatusJson());
         }

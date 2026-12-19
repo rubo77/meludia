@@ -191,3 +191,24 @@ Kiosk musste drei getrennte Probleme loesen:
    kleinen HTML-Seite, die per `location.replace` auf die kanonische
    Adresse weiterleitet. Verifiziert auf dem Emulator: alle vier Module
    landen auf der kanonischen Spirale und rendern.
+
+## 2026-12-19 - Inactivity-Logout der eingefrorenen Seiten und Back-Button
+
+Jede eingefrorene Meludia-Seite traegt einen Inline-Inaktivitaets-Timer:
+nach 20 Minuten ohne `mousemove`/`keydown` navigiert sie zu `/de/logout`.
+Touch-Eingaben im WebView feuern diese Events nie, der Timer lief also
+immun gegen jede Benutzung immer ab. Zwei unabhaengige Massnahmen:
+
+1. Der OfflineShim raeumt den Timer bei jeder Seitenladung ab
+   (`clearTimeout(window.afkTimer)`) und ersetzt `resetAfkTimer` durch
+   eine Leerfunktion.
+2. Zusaetzlich beantwortet der CacheProxy `/de/logout` und `/de/login`
+   mit der Redirect-Seite zurueck ins Spiel, falls der Timer oder ein
+   anderer Mechanismus doch einmal dorthin navigiert.
+
+Der Back-Button fuehrt nicht mehr starr zur Beginner-Spirale: aus einer
+Uebung heraus geht es zur zugehoerigen Spirale (die Target-Id steckt in
+der Uebungs-URL), von sonstigen Seiten zur zuletzt besuchten Spirale
+(persistiert in den App-Preferences), auf einer Spirale selbst ist der
+Button ein No-op. Derselbe gemerkte Kurs gilt fuer den Reload nach
+Fortschritts-Reset.

@@ -29,6 +29,7 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void onPageLoaded(WebView webView) {
                 OfflineShim.inject(webView);
+                rememberSpiral(webView.getUrl());
             }
         });
         super.onCreate(savedInstanceState);
@@ -43,8 +44,9 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this);
         hideSystemUi();
 
-        // Kiosk mode: back never closes the app, it returns to the exercise
-        // selection spiral instead.
+        // Kiosk mode: back never closes the app. From an exercise it returns
+        // to the spiral the exercise belongs to, from anywhere else to the
+        // spiral visited most recently; on a spiral it does nothing.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -52,23 +54,53 @@ public class MainActivity extends BridgeActivity {
                 if (webView == null) {
                     return;
                 }
-                if (!isOnStartPage(webView.getUrl())) {
-                    webView.loadUrl(MeludiaSettings.DEFAULT_URL);
+                String spiral = spiralFor(webView.getUrl());
+                if (spiral != null) {
+                    webView.loadUrl(spiral);
                 }
             }
         });
     }
 
-    private boolean isOnStartPage(String url) {
-        if (url == null) {
-            return false;
+    /**
+     * Resolves which spiral the back button should lead to for the current
+     * url: the owning spiral of an exercise, null while already on a spiral
+     * (back is a no-op there), or the most recently visited spiral for every
+     * other page.
+     */
+    private String spiralFor(String url) {
+        String path = url != null ? Uri.parse(url).getPath() : null;
+        if (path == null) {
+            return lastSpiralUrl();
         }
-        Uri uri = Uri.parse(url);
-        Uri start = Uri.parse(MeludiaSettings.DEFAULT_URL);
-        return start.getHost() != null
-            && start.getHost().equalsIgnoreCase(uri.getHost())
-            && start.getPath() != null
-            && start.getPath().equals(uri.getPath());
+        java.util.regex.Matcher exercise = java.util.regex.Pattern
+            .compile(".*/game/Exercise/(M\\d+T\\d+)B\\d+E\\d+.*")
+            .matcher(path);
+        if (exercise.matches()) {
+            return "https://web.meludia.com/de/game/Target/" + exercise.group(1);
+        }
+        if (path.matches(".*/game/Target/M\\d+T\\d+.*")) {
+            return null;
+        }
+        return lastSpiralUrl();
+    }
+
+    private String lastSpiralUrl() {
+        String path = getPreferences(MODE_PRIVATE).getString("lastSpiralPath", null);
+        if (path == null) {
+            return MeludiaSettings.DEFAULT_URL;
+        }
+        return "https://web.meludia.com" + path;
+    }
+
+    private void rememberSpiral(String url) {
+        if (url == null) {
+            return;
+        }
+        String path = Uri.parse(url).getPath();
+        if (path != null && path.matches(".*/game/Target/M\\d+T\\d+.*")) {
+            getPreferences(MODE_PRIVATE).edit().putString("lastSpiralPath", path).apply();
+        }
     }
 
     @Override
@@ -83,7 +115,7 @@ public class MainActivity extends BridgeActivity {
             progressRevision = revision;
             WebView webView = (getBridge() != null) ? getBridge().getWebView() : null;
             if (webView != null) {
-                webView.loadUrl(MeludiaSettings.DEFAULT_URL);
+                webView.loadUrl(lastSpiralUrl());
             }
         }
     }

@@ -80,7 +80,12 @@ toleriert ihn). Der CacheProxy beantwortet Requests auf
 `/de/game/Target/MM<x>T<y>` mit einer kleinen Redirect-Seite
 (`location.replace` auf die kanonische Adresse), weil der Spiral-Boot
 seine Id aus der sichtbaren URL parst und echte 3xx-Antworten in
-`WebResourceResponse` verboten sind.
+`WebResourceResponse` verboten sind. Dieselbe Redirect-Seite bekommen
+`/de/logout` und `/de/login`: die eingefrorenen Seiten tragen einen
+20-Minuten-Inaktivitaets-Timer, der dorthin navigiert und im WebView
+nie zurueckgesetzt wird; der OfflineShim raeumt ihn zusaetzlich bei
+jeder Seitenladung ab. Der Back-Button fuehrt zur zugehoerigen bzw.
+zuletzt besuchten Spirale (siehe MainActivity).
 - `fetch-assets.py` laedt alle aus HTML/CSS/JS referenzierten Assets
   (rekursiver Abschluss, Fremd-Hosts nach `ext/`).
 - `fetch-gamejs.py` laedt die Laufzeit-JS-Hierarchie unter
