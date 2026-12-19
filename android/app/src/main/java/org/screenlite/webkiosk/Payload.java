@@ -40,13 +40,17 @@ public final class Payload {
      * path is not provisioned. Query strings are stripped and directory
      * traversal is rejected.
      */
-    public static WebResourceResponse open(Context context, Uri uri) {
+    /**
+     * Opens the provisioned file for a url path like
+     * "/de/game/Exercise/M1T1B1E1". The leading slash is tolerated,
+     * directory traversal is rejected.
+     */
+    public static WebResourceResponse openPath(Context context, String path) {
         File root = root(context);
         if (root == null) {
             return null;
         }
-        String path = uri.getPath();
-        if (path == null || path.contains("..")) {
+        if (path.contains("..")) {
             return null;
         }
         if (path.startsWith("/")) {

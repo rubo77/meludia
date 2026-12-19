@@ -69,7 +69,18 @@ Die Scripts liegen in `dev/`, ihre Arbeitsdaten in
   Legacy-Praefix, dadurch behalten SG-Pfade ihre inneren Slashes).
 - `fetch-pages.py` laedt eingeloggt (Zugangsdaten als Argumente) die 25 Spiral-Seiten, 625
   Uebungsseiten und 625 Rule-JSONs.
-- `fetch-modulepages.py` laedt die Modul-Seiten `/de/game/M1`-`M4`.
+- `fetch-modulepages.py` laedt die Modul-Seiten `/de/game/M1`-`M4`
+  (nur eingeloggt erreichbar, unauthenticated gibt es 302 zum Login).
+
+### Doppel-M-URLs der Modulnavigation
+
+Das Modul-Menue des Spiels baut Spiral-URLs als `"Target/M" + id +
+"T1"`, wobei `id` das M schon enthaelt (upstream bug, der Server
+toleriert ihn). Der CacheProxy beantwortet Requests auf
+`/de/game/Target/MM<x>T<y>` mit einer kleinen Redirect-Seite
+(`location.replace` auf die kanonische Adresse), weil der Spiral-Boot
+seine Id aus der sichtbaren URL parst und echte 3xx-Antworten in
+`WebResourceResponse` verboten sind.
 - `fetch-assets.py` laedt alle aus HTML/CSS/JS referenzierten Assets
   (rekursiver Abschluss, Fremd-Hosts nach `ext/`).
 - `fetch-gamejs.py` laedt die Laufzeit-JS-Hierarchie unter

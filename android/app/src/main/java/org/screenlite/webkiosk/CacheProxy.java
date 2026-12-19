@@ -68,6 +68,19 @@ public final class CacheProxy {
 
         String path = uri.getPath() != null ? uri.getPath() : "";
 
+        // The module menu of the game builds target urls as "Target/M" + id +
+        // "T1" where id already carries the M prefix, producing paths like
+        // /de/game/Target/MM2T1. Serving the canonical file at that address
+        // is not enough, because the spiral boot parses its target id from
+        // the visible url and renders nothing. WebResourceResponse forbids
+        // real 3xx redirects, so the answer is a small page that moves the
+        // browser to the canonical address itself.
+        if (path.matches(".*/game/Target/MM\\dT\\d.*")) {
+            String clean = path.replaceFirst("(/game/Target/)MM", "$1M");
+            String query = uri.getEncodedQuery();
+            return redirectPage("https://" + GAME_HOST + clean + (query != null ? "?" + query : ""));
+        }
+
         if (path.contains("/game/module")) {
             return jsonResponse(LocalProgress.moduleStatusJson());
         }
@@ -83,13 +96,33 @@ public final class CacheProxy {
             }
         }
 
-        WebResourceResponse provisioned = Payload.open(appContext, uri);
+        WebResourceResponse provisioned = Payload.openPath(appContext, path);
         if (provisioned != null) {
             return provisioned;
         }
 
         Log.d(TAG, "not provisioned: " + path);
         return notFound(path);
+    }
+
+    private static WebResourceResponse redirectPage(String location) {
+        String body = "<!doctype html><html><head><meta charset=\"utf-8\">"
+            + "<script>location.replace(" + jsString(location) + ");</script>"
+            + "</head><body></body></html>";
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        return new WebResourceResponse(
+            "text/html",
+            "utf-8",
+            200,
+            "OK",
+            headers,
+            new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8))
+        );
+    }
+
+    private static String jsString(String value) {
+        return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 
     private static WebResourceResponse jsonResponse(String body) {

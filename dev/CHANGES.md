@@ -166,3 +166,28 @@ werden - ein upstream content bug bei Meludia, den nur der Anbieter
 beheben kann. Ein zusaetzlich leer ausgeliefertes File (HTTP 200, 0
 Bytes) ist `/Percussions_631d73d901198fd2c364b2815bf328a6326d30f294c264836e311d03cc0203d8.mp3`;
 es wird spiegelbildlich zum Server ebenfalls als 0-Byte-Datei mitgeliefert.
+
+## 2026-12-19 - Doppel-M-Navigationsbug (Target/MM1T1) und Modulseiten
+
+Das Modul-Menue des Spiels baut die Spiral-URLs als `"Target/M" + id +
+"T1"`, wobei `id` das M bereits enthaelt - es entstehen Pfade wie
+`/de/game/Target/MM2T1`. Upstream toleriert der Server das; der Offline-
+Kiosk musste drei getrennte Probleme loesen:
+
+1. Die Modulseiten `/de/game/M2`-`M4` fehlten im Payload, weil sie nur
+   eingeloggt ausgeliefert werden (unauthenticated: 302 zum Login).
+   Nachgeholt mit `dev/fetch-modulepages.py`-Mechanik, liegen jetzt im
+   Payload und im base-Paket.
+2. `Payload.open(Uri)` las den Pfad immer original aus der URI - eine
+   Normalisierung im CacheProxy griff nicht. Jetzt zentral
+   `Payload.openPath(context, path)`, der normalisierte Pfad geht in
+   den Lookup ein.
+3. Der Spiral-Boot parst seine Target-Id aus der sichtbaren URL: stilles
+   Ausliefern der kanonischen Datei unter der Doppel-M-Adresse renderte
+   leer. Echte 3xx-Redirects sind in `WebResourceResponse` verboten
+   (`IllegalArgumentException: statusCode can't be in the [300, 399]
+   range` - wirft die Exception auf dem UI-Thread und toetet die App).
+   Loesung: der CacheProxy antwortet auf `Target/MM<x>T<y>` mit einer
+   kleinen HTML-Seite, die per `location.replace` auf die kanonische
+   Adresse weiterleitet. Verifiziert auf dem Emulator: alle vier Module
+   landen auf der kanonischen Spirale und rendern.
