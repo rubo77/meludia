@@ -1,5 +1,15 @@
 # Changes
 
+## 2026-12-19 - Payload und Pakete nach /var/www/meludia-soundfiles umgezogen
+
+Der komplette Offline-Inhalt liegt jetzt in `/var/www/meludia-soundfiles/`
+statt in /var/tmp (reboot-sicher): `payload/` (11 GB), `packages/`
+(base, m1-m4), `soundfiles-dl/` (M1T1-Bestand) und
+`playlists-index.json`. Der Umzug per mv innerhalb derselben Partition
+hat die hartverlinkten Paketbaeume kostenlos erhalten (verifiziert:
+200/200 geteilte Inodes). Alle Script-Defaults und die Doku zeigen auf
+die neuen Pfade; PAYLOAD_SRC in dev/.env uebersteuert weiterhin alles.
+
 ## 2026-12-19 - PlaylistRepairer, Paketbau und Pixel-8-Provisionierung
 
 Drei Dinge in einem Zug:

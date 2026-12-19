@@ -10,11 +10,11 @@ Packages land in packages/ next to the payload (hardlinks, no extra space):
          minus what base already carries; they are layered onto base
 
 Usage: python3 dev/build-packages.py [payload-root]
-Default payload root: /var/tmp/devin/projects/meludia/payload
+Default payload root: /var/www/meludia-soundfiles/payload
 """
 import json, os, re, sys, shutil
 
-ROOT = sys.argv[1] if len(sys.argv) > 1 else '/var/tmp/devin/projects/meludia/payload'
+ROOT = sys.argv[1] if len(sys.argv) > 1 else '/var/www/meludia-soundfiles/payload'
 PL = os.path.join(ROOT, 'www/playlists')
 AU = os.path.join(ROOT, 'www/audio')
 OUT = os.path.join(os.path.dirname(ROOT.rstrip('/')), 'packages')

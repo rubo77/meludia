@@ -83,7 +83,7 @@ DEST="/sdcard/Android/data/$PKG/files/payload"
 if [ -f dev/.env ]; then
     set -a; source dev/.env; set +a
 fi
-PAYLOAD_SRC="${PAYLOAD_SRC:-/var/tmp/devin/projects/meludia/payload}"
+PAYLOAD_SRC="${PAYLOAD_SRC:-/var/www/meludia-soundfiles/payload}"
 if [ ! -d "$PAYLOAD_SRC/www" ]; then
     echo "error: payload source not found at $PAYLOAD_SRC/www" >&2
     echo "set PAYLOAD_SRC in dev/.env (see dev/.env.example)" >&2

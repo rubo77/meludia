@@ -13,7 +13,7 @@ import concurrent.futures
 
 BASE = 'https://web.meludia.com'
 APPBASE = '/assets/js/app/'
-WWW = '/var/tmp/devin/projects/meludia/payload/www'
+WWW = '/var/www/meludia-soundfiles/payload/www'
 UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36'}
 
 BOOT = [

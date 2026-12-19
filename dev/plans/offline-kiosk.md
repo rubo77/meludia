@@ -59,7 +59,7 @@ Zwei-Tap-Reset.
 ### Payload-Erzeugung (laptop)
 
 Die Scripts liegen in `dev/`, ihre Arbeitsdaten in
-`/var/tmp/devin/projects/meludia/payload/` (nicht im Repo, mehrere GB):
+`/var/www/meludia-soundfiles/payload/` (nicht im Repo, mehrere GB):
 
 - `fetch-all.py` laedt alle 1250 Playlist-JSONs, enumeriert daraus die
   komplette Sound-Menge (80.064 eindeutige Pfade inkl. der
@@ -150,4 +150,4 @@ hartverlinkte Pakete in `packages/`:
   schon enthaltenen E1-Sounds; sie werden auf base geschichtet
 
 Provisionierung eines Pakets wie gehabt, zum Beispiel:
-`PAYLOAD_SRC=/var/tmp/devin/projects/meludia/packages/m1 bash dev/provision-payload.sh --serial <serial> --force`
+`PAYLOAD_SRC=/var/www/meludia-soundfiles/packages/m1 bash dev/provision-payload.sh --serial <serial> --force`

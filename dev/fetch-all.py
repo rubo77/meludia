@@ -10,11 +10,11 @@ import json, os, sys, time, urllib.request, urllib.error
 import concurrent.futures
 
 BASE = 'https://web.meludia.com'
-ROOT = '/var/tmp/devin/projects/meludia/payload'
+ROOT = '/var/www/meludia-soundfiles/payload'
 PL_DIR = os.path.join(ROOT, 'playlists')
 SF_DIR = os.path.join(ROOT, 'soundfiles')
-INDEX_SRC = '/var/tmp/devin/projects/meludia/playlists-index.json'
-M1T1_STOCK = '/var/tmp/devin/projects/meludia/soundfiles-dl'
+INDEX_SRC = '/var/www/meludia-soundfiles/playlists-index.json'
+M1T1_STOCK = '/var/www/meludia-soundfiles/soundfiles-dl'
 UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36'}
 
 def fetch(url, dest, tries=4):

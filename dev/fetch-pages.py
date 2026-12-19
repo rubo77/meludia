@@ -9,8 +9,8 @@ import json, os, time, urllib.request, urllib.error, http.cookiejar
 import concurrent.futures
 
 BASE = 'https://web.meludia.com'
-ROOT = '/var/tmp/devin/projects/meludia/payload/www'
-INDEX_SRC = '/var/tmp/devin/projects/meludia/playlists-index.json'
+ROOT = '/var/www/meludia-soundfiles/payload/www'
+INDEX_SRC = '/var/www/meludia-soundfiles/playlists-index.json'
 USER = 'meludia-beginner@r.z11.de'
 PASS = 'aaaaaaaa'
 UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36'}
