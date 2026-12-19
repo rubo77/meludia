@@ -143,27 +143,35 @@ Der Download ist abgeschlossen: 80.060 von 80.064 Sounddateien
 Fuenf Dateien sind auf dem Meludia-Server selbst defekt und niemals
 behebbar (in allen Encoding-Varianten getestet):
 
-Die Ortsangaben nutzen die sichtbaren App-Namen: Modul (Entdecker,
-Zwischenstufe, Fortgeschritten, Experte), Kurs-Nummer im linken
-Punktselektor der Spirale, Branch-Name am Spiralzweig, Position der
-Uebung im Zweig von innen nach aussen. Die internen Ids stehen in
+Die Ortsangaben nutzen die sichtbaren App-Begriffe: Modul (Entdecker,
+Zwischenstufe, Fortgeschritten, Experte) mit seinen 8 Spiralen, die
+Nummer der Spirale (1 bis 8), den Namen der Kategorie am Spiralzweig
+(z.B. Rhythmus) und die Position der Lektion im Zweig in der
+Reihenfolge des Freischaltens (1 bis 5). Die internen Ids stehen in
 Klammern.
 
+"Runden" ist die technische Einheit der Playlists: jede Lektion hat
+eine Playlist mit genau 100 einzelnen Aufgaben (Runden), und der
+Client wuerfelt bei jeder gespielten Aufgabe per Math.random()*100,
+welche Runde drankommt. "In N Runden" heisst also: von den 100
+moeglichen Aufgaben der Lektion referenzieren N eine defekte Datei,
+statistisch also jede soundso-vielte gespielte Aufgabe.
+
 - `Percussions_631d73d901198fd2c364b2815bf328a6326d30f294c264836e311d03cc0203d8.mp3`
-  (serverseitig 200 mit leerem Body) - in 4 Runden von: Entdecker,
-  Kurs 1, Zweig Rhythmus, 5. Uebung (M1T1B1E5)
+  (serverseitig 200 mit leerem Body) - in 4 von 100 Runden von: Entdecker,
+  Spirale 1, Kategorie Rhythmus, 5. Lektion (M1T1B1E5)
 - `Percussions_829f695421f4f3aa07e7844dc6ec64ac3511127a0ed06dd2a50e9fc7c0a8ee89.mp3`
-  (403) - in 2 Runden von: Entdecker, Kurs 1, Zweig Rhythmus,
-  5. Uebung (M1T1B1E5)
+  (403) - in 2 von 100 Runden von: Entdecker, Spirale 1,
+  Kategorie Rhythmus, 5. Lektion (M1T1B1E5)
 - `Percussions_cc474f7ea975135711568fa4bf3bf72fb2aec4c5d4ec633c0ba41023fe6e8ee9.mp3`
-  (403) - in 3 Runden von: Entdecker, Kurs 1, Zweig Rhythmus,
-  5. Uebung (M1T1B1E5)
+  (403) - in 3 von 100 Runden von: Entdecker, Spirale 1,
+  Kategorie Rhythmus, 5. Lektion (M1T1B1E5)
 - `C2_200MTI=Percussions_e8a2f02e6ad8eced0080271de90985077c580a2f34f561e884be622bdc59ea3c.mp3`
-  (leer) - Button-Sound in 1 Runde von: Entdecker, Kurs 5, Zweig
-  Rhythmus, 1. Uebung (M1T5B1E1)
+  (leer) - Button-Sound in 1 von 100 Runden von: Entdecker,
+  Spirale 5, Kategorie Rhythmus, 1. Lektion (M1T5B1E1)
 - `C4Clic_f4288441d11a1292cc8b7bb73a795a0610ba69c7496b19925ea4af2650daa6c8.mp3`
-  (leer) - Button-Sound in 1 Runde von: Entdecker, Kurs 3, Zweig
-  Rhythmus, 3. Uebung (M1T3B1E3)
+  (leer) - Button-Sound in 1 von 100 Runden von: Entdecker,
+  Spirale 3, Kategorie Rhythmus, 3. Lektion (M1T3B1E3)
 
 Betroffen sind damit nur drei Uebungen, keine fehlt ganz. Der
 `PlaylistRepairer` ersetzt beim Ausliefern von Sequenz-Playlists jede

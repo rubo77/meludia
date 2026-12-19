@@ -190,7 +190,7 @@ Zwei der enumerierten Soundfiles liefert der Server dauerhaft mit
 Browser, nicht nur die App). Sie fehlen zwangslaeufig in
 `android/app/src/main/assets/soundfiles/`; `dev/fetch-soundfiles.py`
 meldet sie am Ende als nicht ladbar. Beide treten nur in der Uebung
-**Entdecker, Kurs 1, Zweig Rhythmus, 5. Uebung** (intern M1T1B1E5) auf,
+**Entdecker, Spirale 1, Kategorie Rhythmus, 5. Lektion** (intern M1T1B1E5) auf,
 und zwar in der Playlist `M1T1B1E5_Percussions_A`:
 
 | Datei | Runden | erwartete Antwort | mdt |
@@ -258,7 +258,7 @@ Der Back-Button fuehrt nicht mehr starr zur Beginner-Spirale: aus einer
 Uebung heraus geht es zur zugehoerigen Spirale (die Target-Id steckt in
 der Uebungs-URL), von sonstigen Seiten zur zuletzt besuchten Spirale
 (persistiert in den App-Preferences), auf einer Spirale selbst ist der
-Button ein No-op. Derselbe gemerkte Kurs gilt fuer den Reload nach
+Button ein No-op. Dieselbe gemerkte Spirale gilt fuer den Reload nach
 Fortschritts-Reset.
 
 ## 2026-12-19 - Selbstvervollstaendigender Cache ueber soundsource.z11.de
