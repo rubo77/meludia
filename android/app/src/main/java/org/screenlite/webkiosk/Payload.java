@@ -69,11 +69,15 @@ public final class Payload {
             String mime = mimeFor(path);
             Map<String, String> headers = new HashMap<>();
             headers.put("Access-Control-Allow-Origin", "*");
-            headers.put("Cache-Control", "max-age=31536000, immutable");
             if ("text/html".equals(mime)) {
+                // Html must never be cached: the patches below are applied at
+                // serve time, and a cached copy would bypass interception
+                // entirely and keep its live logout navigation forever.
+                headers.put("Cache-Control", "no-store");
                 return new WebResourceResponse(mime, encodingFor(path), 200, "OK", headers,
-                    new java.io.ByteArrayInputStream(neutralizeInactivityTimer(target)));
+                    new java.io.ByteArrayInputStream(patchServedHtml(target)));
             }
+            headers.put("Cache-Control", "max-age=31536000, immutable");
             FileInputStream in = new FileInputStream(target);
             return new WebResourceResponse(mime, encodingFor(path), 200, "OK", headers, in);
         } catch (FileNotFoundException e) {
@@ -82,23 +86,27 @@ public final class Payload {
     }
 
     /**
-     * Reads an html page and neutralizes the inactivity timer every
-     * frozen page carries: twenty minutes without mouse or keyboard
-     * events it navigates to /de/logout, which in a touch kiosk happens
-     * even mid exercise. Stretching the delay is not an option, because
-     * setTimeout overflows to an immediate fire beyond 2^31-1 ms, so the
-     * logout navigation itself becomes a no-op. The bytes are patched at
-     * serve time, the payload files on disk stay pristine.
+     * Reads an html page and neutralizes every logout navigation the frozen
+     * pages carry. Two variants exist in every page: the inactivity timer
+     * sends the browser to /de/logout after twenty minutes without mouse or
+     * keyboard events (and touch input never resets it), and the logout
+     * button of the page menu calls a logOut() function doing the same.
+     * Stretching the timer delay is not an option, because setTimeout
+     * overflows to an immediate fire beyond 2^31-1 ms, so the navigation
+     * statements themselves become no-ops. The kiosk has no login at all,
+     * so nothing may ever navigate there. The bytes are patched at serve
+     * time, the payload files on disk stay pristine.
      */
-    private static byte[] neutralizeInactivityTimer(File file) {
+    private static byte[] patchServedHtml(File file) {
         try {
             byte[] raw = java.nio.file.Files.readAllBytes(file.toPath());
             String html = new String(raw, java.nio.charset.StandardCharsets.UTF_8);
-            if (!html.contains("inactivityTimeout")) {
-                return raw;
-            }
             html = html.replace(
                 "window.location.href = \"/de/logout\"",
+                "void 0"
+            );
+            html = html.replace(
+                "window.location = \"/de/logout\"",
                 "void 0"
             );
             return html.getBytes(java.nio.charset.StandardCharsets.UTF_8);
@@ -138,11 +146,15 @@ public final class Payload {
             String mime = mimeFor(path);
             Map<String, String> headers = new HashMap<>();
             headers.put("Access-Control-Allow-Origin", "*");
-            headers.put("Cache-Control", "max-age=31536000, immutable");
             if ("text/html".equals(mime)) {
+                // Html must never be cached: the patches below are applied at
+                // serve time, and a cached copy would bypass interception
+                // entirely and keep its live logout navigation forever.
+                headers.put("Cache-Control", "no-store");
                 return new WebResourceResponse(mime, encodingFor(path), 200, "OK", headers,
-                    new java.io.ByteArrayInputStream(neutralizeInactivityTimer(target)));
+                    new java.io.ByteArrayInputStream(patchServedHtml(target)));
             }
+            headers.put("Cache-Control", "max-age=31536000, immutable");
             FileInputStream in = new FileInputStream(target);
             return new WebResourceResponse(mime, encodingFor(path), 200, "OK", headers, in);
         } catch (FileNotFoundException e) {

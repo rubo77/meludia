@@ -1,3 +1,40 @@
+## 2026-12-19 - Loginseite auf dem Pixel: Kaltstart-Rennen statt Timer
+
+Die auf dem Pixel wiederholt sichtbare echte Meludia-Loginseite war nicht
+der Inaktivitaets-Timer, sondern ein Kaltstart-Rennen: capacitor feuert
+den ersten Seitenload, bevor der CachingWebViewClient installiert ist.
+Gewinnt der Load das Rennen, geht er unabgefangen ins echte Netz - das
+Pixel ist online - und der echte Meludia-Server leitet
+nicht-authentifizierte Nutzer auf /de/login um. Auf dem Emulator trat das
+nicht auf, weil das Rennen dort anders ausgeht (im Logcat nachgewiesen:
+Emulator zeigt `proxied: ...M1T1 [mainframe]`, Pixel zeigte keinerlei
+Dokumenten-Interception). Dass die Back-Taste "half", passt dazu: zu dem
+Zeitpunkt war der Client laengst aktiv und die Spirale wurde abgefangen
+geladen.
+
+Fixes:
+
+- MainActivity erzwingt nach der Client-Installation immer eine frische
+  Navigation zur Spirale, die jeden entkommenen Erst-Load verwirft -
+  deterministic statt Rennen.
+- Logout-Button in den eingefrorenen Seiten: logOut() benutzt eine zweite
+  Schreibweise (`window.location = "/de/logout"` ohne .href), die der
+  Serve-Zeit-Patch nicht erfasst hatte. Beide Varianten werden jetzt zu
+  void 0. Ein tap auf den Menue-Logout wirft den Nutzer damit nicht mehr
+  zur Beginner-Spirale zurueck (was sich wie ein Logout anfuehlte).
+- HTML wird nicht mehr mit `Cache-Control: max-age=31536000, immutable`
+  ausgeliefert (seit dem ersten Offline-Commit!), sondern mit no-store:
+  ein gecachtes HTML umgeht die Interception komplett und behaelt seine
+  lebendige Logout-Navigation fuer immer. Der WebView-Cache wird einmalig
+  beim ersten Start dieser Version geleert (cacheEpoch1-Migration), damit
+  bereits vergiftete Eintraege verschwinden.
+
+Verifiziert auf dem Pixel: drei Kaltstarts hintereinander landen stabil
+auf der Spirale (canvas: 2), im Logcat erscheint der Mainframe-Load als
+proxied, logOut()-Aufruf navigiert nicht mehr, die verbleibenden
+/de/logout-Strings sind Datenwerte eines Config-Objekts und werden
+zusaetzlich von der Interceptor-Umleitung abgedeckt.
+
 # Changes
 
 ## 2026-12-19 - Payload und Pakete nach /var/www/meludia-soundfiles umgezogen

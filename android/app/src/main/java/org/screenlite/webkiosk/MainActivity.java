@@ -41,6 +41,25 @@ public class MainActivity extends BridgeActivity {
                 getBridge().getWebView().addJavascriptInterface(new MeludiaBridge(), "MeludiaNative");
             }
         }
+        // The initial load capacitor fires races the client installation
+        // above: when it escapes before the CachingWebViewClient is in
+        // place, it reaches the real server, which answers unauthenticated
+        // with a redirect to the real login page. Forcing a fresh navigation
+        // here cancels whatever escaped and deterministically lands on the
+        // spiral through the now-active interception.
+        WebView startWebView = (getBridge() != null) ? getBridge().getWebView() : null;
+        if (startWebView != null) {
+            if (!getPreferences(MODE_PRIVATE).getBoolean("cacheEpoch1", false)) {
+                // One-time migration: early builds served html pages with a
+                // year-long immutable cache header, and a cached copy
+                // bypasses interception completely, so it keeps its live
+                // logout navigation no matter how the current build patches
+                // pages at serve time.
+                startWebView.clearCache(true);
+                getPreferences(MODE_PRIVATE).edit().putBoolean("cacheEpoch1", true).apply();
+            }
+            startWebView.loadUrl(MeludiaSettings.DEFAULT_URL);
+        }
         EdgeToEdge.enable(this);
         hideSystemUi();
 

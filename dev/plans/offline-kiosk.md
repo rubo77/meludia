@@ -82,12 +82,20 @@ toleriert ihn). Der CacheProxy beantwortet Requests auf
 seine Id aus der sichtbaren URL parst und echte 3xx-Antworten in
 `WebResourceResponse` verboten sind. Dieselbe Redirect-Seite bekommen
 `/de/logout` und `/de/login`: die eingefrorenen Seiten tragen einen
-20-Minuten-Inaktivitaets-Timer, der dorthin navigiert. Zwei zusaetzliche
-Schichten: der OfflineShim raeumt den Timer bei jeder Seitenladung ab,
-und der CacheProxy ersetzt beim Ausliefern jeder HTML-Seite das
-Logout-Statement durch `void 0` (Strecken der Verzoegerung ist
+20-Minuten-Inaktivitaets-Timer, der dorthin navigiert, plus einen
+Logout-Button im Seitenmenue (logOut(), andere Schreibweise). Drei
+zusaetzliche Schichten: der OfflineShim raeumt den Timer bei jeder
+Seitenladung ab, der CacheProxy ersetzt beim Ausliefern jeder HTML-Seite
+beide Logout-Statements durch `void 0` (Strecken der Verzoegerung ist
 unmoeglich: setTimeout laeuft jenseits von 2^31-1 ms ueber und feuert
-sofort). Der Back-Button fuehrt zur zugehoerigen bzw.
+sofort), und HTML wird mit no-store ausgeliefert, weil ein gecachtes
+HTML die Interception komplett umgeht.
+
+Kaltstart-Rennen: capacitor feuert den ersten Seitenload, bevor der
+CachingWebViewClient installiert ist. Entkommt er, trifft er auf einem
+Online-Geraet den echten Server, der auf /de/login umleitet. MainActivity
+erzwingt nach der Client-Installation eine frische Spiral-Navigation,
+die den entkommenen Load verwirft. Der Back-Button fuehrt zur zugehoerigen bzw.
 zuletzt besuchten Spirale (siehe MainActivity).
 - `fetch-assets.py` laedt alle aus HTML/CSS/JS referenzierten Assets
   (rekursiver Abschluss, Fremd-Hosts nach `ext/`).
