@@ -66,13 +66,44 @@ public final class Payload {
             return null;
         }
         try {
-            FileInputStream in = new FileInputStream(target);
+            String mime = mimeFor(path);
             Map<String, String> headers = new HashMap<>();
             headers.put("Access-Control-Allow-Origin", "*");
             headers.put("Cache-Control", "max-age=31536000, immutable");
-            return new WebResourceResponse(mimeFor(path), encodingFor(path), 200, "OK", headers, in);
+            if ("text/html".equals(mime)) {
+                return new WebResourceResponse(mime, encodingFor(path), 200, "OK", headers,
+                    new java.io.ByteArrayInputStream(neutralizeInactivityTimer(target)));
+            }
+            FileInputStream in = new FileInputStream(target);
+            return new WebResourceResponse(mime, encodingFor(path), 200, "OK", headers, in);
         } catch (FileNotFoundException e) {
             return null;
+        }
+    }
+
+    /**
+     * Reads an html page and neutralizes the inactivity timer every
+     * frozen page carries: twenty minutes without mouse or keyboard
+     * events it navigates to /de/logout, which in a touch kiosk happens
+     * even mid exercise. Stretching the delay is not an option, because
+     * setTimeout overflows to an immediate fire beyond 2^31-1 ms, so the
+     * logout navigation itself becomes a no-op. The bytes are patched at
+     * serve time, the payload files on disk stay pristine.
+     */
+    private static byte[] neutralizeInactivityTimer(File file) {
+        try {
+            byte[] raw = java.nio.file.Files.readAllBytes(file.toPath());
+            String html = new String(raw, java.nio.charset.StandardCharsets.UTF_8);
+            if (!html.contains("inactivityTimeout")) {
+                return raw;
+            }
+            html = html.replace(
+                "window.location.href = \"/de/logout\"",
+                "void 0"
+            );
+            return html.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return new byte[0];
         }
     }
 
@@ -104,11 +135,16 @@ public final class Payload {
             return null;
         }
         try {
-            FileInputStream in = new FileInputStream(target);
+            String mime = mimeFor(path);
             Map<String, String> headers = new HashMap<>();
             headers.put("Access-Control-Allow-Origin", "*");
             headers.put("Cache-Control", "max-age=31536000, immutable");
-            return new WebResourceResponse(mimeFor(path), encodingFor(path), 200, "OK", headers, in);
+            if ("text/html".equals(mime)) {
+                return new WebResourceResponse(mime, encodingFor(path), 200, "OK", headers,
+                    new java.io.ByteArrayInputStream(neutralizeInactivityTimer(target)));
+            }
+            FileInputStream in = new FileInputStream(target);
+            return new WebResourceResponse(mime, encodingFor(path), 200, "OK", headers, in);
         } catch (FileNotFoundException e) {
             return null;
         }

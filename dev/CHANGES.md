@@ -152,9 +152,9 @@ Zwei der enumerierten Soundfiles liefert der Server dauerhaft mit
 `403 Forbidden` aus (verifiziert mit curl, betrifft also auch jeden echten
 Browser, nicht nur die App). Sie fehlen zwangslaeufig in
 `android/app/src/main/assets/soundfiles/`; `dev/fetch-soundfiles.py`
-meldet sie am Ende als nicht ladbar. Beide treten nur in Uebung
-**M1T1B1E5** auf (Rhythmus-Branch B1, 5. Uebung), und zwar in der
-Playlist `M1T1B1E5_Percussions_A`:
+meldet sie am Ende als nicht ladbar. Beide treten nur in der Uebung
+**Entdecker, Kurs 1, Zweig Rhythmus, 5. Uebung** (intern M1T1B1E5) auf,
+und zwar in der Playlist `M1T1B1E5_Percussions_A`:
 
 | Datei | Runden | erwartete Antwort | mdt |
 |---|---|---|---|
@@ -205,6 +205,17 @@ immun gegen jede Benutzung immer ab. Zwei unabhaengige Massnahmen:
 2. Zusaetzlich beantwortet der CacheProxy `/de/logout` und `/de/login`
    mit der Redirect-Seite zurueck ins Spiel, falls der Timer oder ein
    anderer Mechanismus doch einmal dorthin navigiert.
+
+Nachtrag zur Timer-Neutralisierung (spaeter am selben Tag): das
+Strecken der Verzoegerung ist keine Option, weil `setTimeout` jenseits
+von 2^31-1 ms (~24,8 Tage) ueberlaeuft und der Timer dann SOFORT feuert
+- ein erster Patch mit `Number.MAX_SAFE_INTEGER` loeste den Logout
+dadurch bei jedem Seitenladen aus. Endgueltige Loesung: der CacheProxy
+patcht jede ausgelieferte HTML-Seite bei der Auslieferung und ersetzt
+`window.location.href = "/de/logout"` durch `void 0` - der Timer darf
+feuern so oft er will, er tut nichts mehr. Verifiziert: im ausgelieferten
+HTML steht kein Logout-Statement mehr, die Spirale rendert. Die Payload-
+Dateien auf der Platte bleiben unveraendert.
 
 Der Back-Button fuehrt nicht mehr starr zur Beginner-Spirale: aus einer
 Uebung heraus geht es zur zugehoerigen Spirale (die Target-Id steckt in
