@@ -22,6 +22,14 @@ public class MainActivity extends BridgeActivity {
     private long firstSettingsTapAt;
     private int progressRevision = -1;
 
+    private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private android.widget.LinearLayout packageBanner;
+    private android.widget.TextView packageBannerText;
+    private android.widget.Button packageBannerButton;
+    private android.widget.ProgressBar packageBannerProgress;
+    private boolean packageBannerDismissed;
+    private String downloadingModule;
+
     @SuppressLint("AddJavascriptInterface")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,6 +68,8 @@ public class MainActivity extends BridgeActivity {
             }
             startWebView.loadUrl(MeludiaSettings.DEFAULT_URL);
         }
+        UpstreamFetcher.setFetchActivityListener(path -> uiHandler.post(this::showPackageBanner));
+        buildPackageBanner();
         EdgeToEdge.enable(this);
         hideSystemUi();
 
@@ -170,6 +180,155 @@ public class MainActivity extends BridgeActivity {
         float cornerSize = 120 * getResources().getDisplayMetrics().density;
         float height = getWindow().getDecorView().getHeight();
         return event.getX() <= cornerSize && event.getY() >= height - cornerSize;
+    }
+
+    /**
+     * Builds the package download banner once and parks it invisible at the
+     * bottom of the screen. It appears when the on-demand fetcher hits the
+     * network, because that means the user reached content the device does
+     * not hold locally: instead of suffering the file by file spinner, the
+     * banner offers to download the whole module package with progress.
+     */
+    private void buildPackageBanner() {
+        float density = getResources().getDisplayMetrics().density;
+        int pad = (int) (10 * density);
+        packageBannerText = new android.widget.TextView(this);
+        packageBannerText.setTextColor(0xFFFFFFFF);
+        packageBannerText.setTextSize(13);
+        packageBannerButton = new android.widget.Button(this);
+        packageBannerButton.setTextSize(12);
+        android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.addView(packageBannerText, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(packageBannerButton);
+        packageBannerProgress = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        packageBannerProgress.setVisibility(android.view.View.GONE);
+        packageBanner = new android.widget.LinearLayout(this);
+        packageBanner.setOrientation(android.widget.LinearLayout.VERTICAL);
+        packageBanner.setBackgroundColor(0xDD222222);
+        packageBanner.setPadding(pad, pad, pad, pad);
+        packageBanner.addView(row);
+        packageBanner.addView(packageBannerProgress, new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+        packageBanner.setVisibility(android.view.View.GONE);
+        packageBanner.setOnLongClickListener(v -> {
+            packageBannerDismissed = true;
+            packageBanner.setVisibility(android.view.View.GONE);
+            return true;
+        });
+        android.widget.FrameLayout content = findViewById(android.R.id.content);
+        android.widget.FrameLayout.LayoutParams layout = new android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.BOTTOM
+        );
+        layout.leftMargin = (int) (130 * density);
+        content.addView(packageBanner, layout);
+    }
+
+    private void showPackageBanner() {
+        if (packageBanner == null) {
+            return;
+        }
+        if (PackageDownloader.isRunning()) {
+            packageBanner.setVisibility(android.view.View.VISIBLE);
+            return;
+        }
+        if (packageBannerDismissed) {
+            return;
+        }
+        String module = currentModule();
+        if (module == null) {
+            return;
+        }
+        packageBannerText.setText("Inhalte von " + moduleName(module)
+            + " fehlen lokal und werden einzeln nachgeladen. Zum Ausblenden lang druecken.");
+        packageBannerButton.setText(moduleName(module) + " komplett laden");
+        packageBannerButton.setEnabled(true);
+        packageBannerButton.setOnClickListener(v -> startPackageDownload(module));
+        packageBanner.setVisibility(android.view.View.VISIBLE);
+    }
+
+    private void startPackageDownload(String module) {
+        if (!PackageDownloader.start(this, module, new PackageDownloader.Listener() {
+            @Override
+            public void onProgress(int filesDone, int filesTotal, long bytesDone, long bytesTotal) {
+                uiHandler.post(() -> updatePackageProgress(module, filesDone, filesTotal, bytesDone, bytesTotal));
+            }
+
+            @Override
+            public void onComplete(int failures) {
+                uiHandler.post(() -> finishPackageBanner(module, failures));
+            }
+
+            @Override
+            public void onError(String message) {
+                uiHandler.post(() -> {
+                    packageBannerText.setText("Paketdownload: " + message);
+                    packageBannerButton.setEnabled(true);
+                });
+            }
+        })) {
+            return;
+        }
+        downloadingModule = module;
+        packageBannerButton.setEnabled(false);
+        packageBannerButton.setText("laedt");
+        packageBannerProgress.setVisibility(android.view.View.VISIBLE);
+        packageBannerProgress.setProgress(0);
+        packageBannerText.setText(moduleName(module) + ": Manifest wird geladen");
+    }
+
+    private void updatePackageProgress(String module, int filesDone, int filesTotal, long bytesDone, long bytesTotal) {
+        if (packageBanner == null || downloadingModule == null) {
+            return;
+        }
+        int percent = bytesTotal > 0 ? (int) (bytesDone * 100 / bytesTotal) : 0;
+        packageBannerProgress.setProgress(percent);
+        packageBannerText.setText(moduleName(module) + ": " + filesDone + "/" + filesTotal + " Dateien, "
+            + (bytesDone / (1024 * 1024)) + "/" + (bytesTotal / (1024 * 1024)) + " MB");
+    }
+
+    private void finishPackageBanner(String module, int failures) {
+        downloadingModule = null;
+        if (packageBanner == null) {
+            return;
+        }
+        String note = failures == 0 ? "" : " (" + failures + " fehlgeschlagen, werden bei Bedarf einzeln nachgeladen)";
+        packageBannerText.setText(moduleName(module) + " komplett geladen" + note + ".");
+        packageBannerButton.setVisibility(android.view.View.GONE);
+        packageBannerProgress.setVisibility(android.view.View.GONE);
+        uiHandler.postDelayed(() -> {
+            if (packageBanner != null) {
+                packageBanner.setVisibility(android.view.View.GONE);
+                packageBannerButton.setVisibility(android.view.View.VISIBLE);
+            }
+        }, 8000);
+    }
+
+    private String currentModule() {
+        String path = null;
+        WebView webView = (getBridge() != null) ? getBridge().getWebView() : null;
+        if (webView != null && webView.getUrl() != null) {
+            path = Uri.parse(webView.getUrl()).getPath();
+        }
+        if (path == null) {
+            path = getPreferences(MODE_PRIVATE).getString("lastSpiralPath", null);
+        }
+        if (path == null) {
+            return null;
+        }
+        java.util.regex.Matcher module = java.util.regex.Pattern.compile("M(\\d)").matcher(path);
+        return module.find() ? "m" + module.group(1) : null;
+    }
+
+    private static String moduleName(String module) {
+        switch (module) {
+            case "m1": return "Entdecker";
+            case "m2": return "Zwischenstufe";
+            case "m3": return "Fortgeschritten";
+            case "m4": return "Experte";
+            default: return module;
+        }
     }
 
     private void hideSystemUi() {

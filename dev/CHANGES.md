@@ -1,3 +1,43 @@
+## 2026-12-20 - Paket-Download mit Fortschritt direkt in der App
+
+Wenn der Nutzer Inhalte erreicht, die lokal fehlen, laedt der
+UpstreamFetcher sie einzeln nach - mit spuerbarem Spinner pro Sound.
+Jetzt erscheint in dem Moment ein Banner am unteren Bildschirmrand:
+"Inhalte von <Modulname> fehlen lokal" plus Button "<Modul> komplett
+laden". Der Button startet den PackageDownloader, der das komplette
+Modul-Paket mit Fortschrittsbalken und Datei/MB-Anzeige herunterlaedt.
+
+Umsetzung:
+
+- `dev/build-manifests.py` erzeugt pro Paket (m1-m4) eine Manifestdatei
+  (groesse<TAB>pfad pro Zeile), liegt auf soundsource.z11.de/manifests/.
+  Verifiziert byte-identisch reproduzierbar.
+- PackageDownloader: laedt das Manifest, ueberspringt lokal vorhandene
+  Dateien (provisioniert oder bereits im upstream-cache - der Cache ist
+  derselbe wie beim Einzelnachladen, teilweise geladene Pakete setzen
+  also nahtlos fort), laedt den Rest mit 8 parallelen Workern atomar
+  (temp+rename) und prueft vorher den freien Speicher (300 MB Marge).
+- Banner: natives Overlay, erscheint bei der ersten echten Netz-Holung
+  (Hook im UpstreamFetcher), Modul wird aus der aktuellen Seiten-URL
+  bestimmt (M1-M4 im Pfad), aktualisiert sich bei Kontextwechsel, lang
+  druecken blendet aus. Abschlussmeldung blendet nach 8s aus.
+- vm06-Upload verifiziert komplett: 80060 Audiodateien, bytegleiche
+  Groessen (audio 9,7 GB, playlists 215 MB). ABER: vm06 / ist jetzt bei
+  100%, 0 Byte frei - akut, in neu-aufbau-vm06.md dokumentiert.
+
+Verifiziert auf dem Emulator (kein Audio provisioniert): Banner
+erscheint in Uebung M3T1B1E1 mit "Fortgeschritten komplett laden",
+nach Kontextwechsel korrekt "Entdecker komplett laden", Klick startet
+den Download - Screenshot zeigt "Entdecker: 547/12771 Dateien,
+53/1554 MB" mit Fortschrittsbalken, Dateien landen atomar im Cache.
+
+Nebenbefund (dokumentiert, nicht geaendert): der PlaylistRepairer
+bewertet Runden nach lokalem Vorhandensein der Audiodateien. Auf einem
+Geraet, das auf Einzelnachladen angewiesen ist, ersetzt er daher auch
+Runden, deren Dateien upstream intakt wafern, solange sie noch nicht
+geladen sind - spielbar bleibt es trotzdem, und nach dem Paketdownload
+ist der Zustand korrekt.
+
 ## 2026-12-19 - Loginseite auf dem Pixel: Kaltstart-Rennen statt Timer
 
 Die auf dem Pixel wiederholt sichtbare echte Meludia-Loginseite war nicht

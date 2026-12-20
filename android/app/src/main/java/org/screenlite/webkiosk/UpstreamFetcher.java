@@ -31,6 +31,21 @@ public final class UpstreamFetcher {
 
     private static final ConcurrentHashMap<String, Object> PATH_LOCKS = new ConcurrentHashMap<>();
 
+    /**
+     * Reports real network fetches, so the ui can point out that content
+     * is being completed file by file and offer the bulk package download
+     * instead. Invoked on the fetching thread.
+     */
+    public interface FetchActivityListener {
+        void onUpstreamFetch(String path);
+    }
+
+    private static volatile FetchActivityListener activityListener;
+
+    public static void setFetchActivityListener(FetchActivityListener listener) {
+        activityListener = listener;
+    }
+
     private UpstreamFetcher() {}
 
     /**
@@ -120,6 +135,10 @@ public final class UpstreamFetcher {
     }
 
     private static byte[] download(String path) {
+        FetchActivityListener listener = activityListener;
+        if (listener != null) {
+            listener.onUpstreamFetch(path);
+        }
         HttpURLConnection connection = null;
         try {
             URI uri = new URI("https", null, HOST, -1, path, null, null);

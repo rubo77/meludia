@@ -191,7 +191,20 @@ Speicher (`files/upstream-cache/`), danach ist sie offline verfuegbar.
 Provisionierte Dateien beruehren das Netz nie; der Payload-Baum selbst
 bleibt read-only (shell-owned, scoped storage).
 
-### Pakete
+### Paket-Download in der App
+
+Erreicht der Nutzer lokal fehlende Inhalte (der UpstreamFetcher holt
+eine Datei aus dem Netz), erscheint ein Banner mit Button "<Modul>
+komplett laden". Der PackageDownloader zieht dann das ganze Modulpaket:
+`dev/build-manifests.py` erzeugt aus den Paketbaeumen Manifeste
+(`groesse<TAB>pfad` je Zeile) unter `/var/www/meludia-soundfiles/manifests/`,
+gespiegelt nach `soundsource.z11.de/manifests/`. Der Download nutzt
+denselben upstream-cache wie das Einzelnachladen - vorhandene Dateien
+werden uebersprungen, Unterbrechungen setzen nahtlos fort. 8 parallele
+Worker, atomares Schreiben, Speicherplatz-Pruefung vorab. `dev/upload-soundsource.sh`
+spiegelt audio/, playlists/ und manifests/ nach vm06 (resumable).
+
+### Pakete (USB)
 
 `dev/build-packages.py` baut aus dem vollstaendigen Baum fuenf
 hartverlinkte Pakete in `packages/`:
